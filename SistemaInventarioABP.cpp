@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <locale>
 #include <stack>
+#include <cctype>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -428,7 +429,7 @@ void cargarArchivo(vector<Articulo>& bodega, NodoBST*& raizBST) {
         string linea;
         if (!getline(archivo, linea) || linea.empty()) return;
         int total = stoi(cifrarDescifrarXOR(linea));
-        if (total < 0 || total > 100000) return;
+        if (total < 0 || total > 500000) return;
 
         vector<Articulo> temp;
         for (int i = 0; i < total; i++) {
@@ -533,18 +534,19 @@ void mostrarTablaPaginada(const vector<Articulo>& lista, const string& titulo, c
     }
 }
 
-// Submenu interactivo con flechas para BST y tiempos
+// Submenu interactivo con flechas para BST y tiempos (carga masiva configurable)
 void moduloBenchmarkYArbol(vector<Articulo>& bodega, NodoBST*& raizBST, const string& operadorActivo) {
     vector<string> subOpciones = {
         "Buscar codigo y medir tiempos (Secuencial vs Binaria vs BST)",
         "Ver recorrido In-Orden del Arbol BST (paginado)",
-        "Cargar 5,000 productos de prueba para medir tiempos",
+        "Carga masiva de productos de prueba (5,000 a 100,000)",
         "Volver al menu principal"
     };
     int sel = 0;
 
     while (true) {
         mostrarCabeceraVentana("Arbol BST y Comparacion de Tiempos", operadorActivo);
+        cout << "    Total actual en memoria y BST: " << VERDE << NEGRITA << bodega.size() << " productos" << RESET << "\n";
         cout << "    Use " << CIAN << "[Flechas Arriba/Abajo]" << RESET << ", " << VERDE << "[Enter]" << RESET << " o " << AMARILLO << "[ESC]" << RESET << " para volver:\n\n";
 
         for (int i = 0; i < (int)subOpciones.size(); i++) {
@@ -573,21 +575,46 @@ void moduloBenchmarkYArbol(vector<Articulo>& bodega, NodoBST*& raizBST, const st
             if (sel == 3) return;
 
             if (sel == 2) {
-                int inicioCod = 10000;
-                for (int i = 0; i < 5000; i++) {
+                cout << "\n";
+                int idxCant = selectorHorizontal(
+                    "Cantidad a cargar",
+                    { "5,000", "25,000", "50,000", "100,000" },
+                    0
+                );
+
+                int cantidades[] = { 5000, 25000, 50000, 100000 };
+                int cantidadCargar = cantidades[idxCant];
+
+                int mayorCodigoActual = 9999;
+                for (const auto& item : bodega) {
+                    if (item.cod > mayorCodigoActual) mayorCodigoActual = item.cod;
+                }
+                int inicioCod = mayorCodigoActual + 1;
+                int ultimoCodGenerado = inicioCod + cantidadCargar - 1;
+
+                cout << "\n    Generando " << CIAN << cantidadCargar << RESET << " productos (codigos del "
+                    << AMARILLO << inicioCod << RESET << " al " << AMARILLO << ultimoCodGenerado << RESET << ")...\n" << flush;
+
+                bodega.reserve(bodega.size() + cantidadCargar);
+                for (int i = 0; i < cantidadCargar; i++) {
                     Articulo dummy;
                     dummy.cod = inicioCod + i;
-                    dummy.nom = "Sensor Bodega #" + to_string(i + 1);
+                    dummy.nom = "Sensor Bodega #" + to_string(dummy.cod);
                     dummy.cat = "Sensores";
                     dummy.cant = (i % 50) + 1;
                     dummy.precio = 15.50 + (i % 100);
                     dummy.sucursal = (i % 2 == 0) ? "San Pedro Sula" : "Tegucigalpa";
-                    dummy.pasilloRack = "Pasillo A-1";
+                    dummy.proveedor = "UTH Proveedores";
+                    dummy.pasilloRack = (i % 3 == 0) ? "Pasillo A-1" : ((i % 3 == 1) ? "Pasillo B-1" : "Pasillo C-1");
                     bodega.push_back(dummy);
                 }
+
                 reconstruirBST(raizBST, bodega);
-                registrarLog("PRUEBA_5000 - Se cargaron 5,000 registros al vector y al BST", operadorActivo);
-                cout << "\n    " << VERDE << "Listo. Total actual en sistema: " << bodega.size() << " articulos." << RESET << "\n";
+                guardarArchivo(bodega);
+                registrarLog("CARGA_MASIVA - Se cargaron " + to_string(cantidadCargar) + " registros (hasta cod " + to_string(ultimoCodGenerado) + ")", operadorActivo);
+
+                cout << "    " << VERDE << "Listo. Total actual en sistema: " << bodega.size() << " articulos." << RESET << "\n";
+                cout << "    " << CIAN << "Tip para probar tiempos: busca el codigo " << ultimoCodGenerado << " (el ultimo generado)." << RESET << "\n";
                 pausar();
             }
             else if (sel == 1) {
@@ -597,13 +624,18 @@ void moduloBenchmarkYArbol(vector<Articulo>& bodega, NodoBST*& raizBST, const st
             }
             else if (sel == 0) {
                 if (bodega.empty()) {
-                    cout << "\n    " << AMARILLO << "Primero registre productos o cargue los 5,000 de prueba." << RESET << "\n";
+                    cout << "\n    " << AMARILLO << "Primero registre productos o realice una carga masiva." << RESET << "\n";
                     pausar();
                     continue;
                 }
 
+                int maxCod = 0;
+                for (const auto& item : bodega) {
+                    if (item.cod > maxCod) maxCod = item.cod;
+                }
+
                 int codBuscado;
-                cout << "\n    Codigo a buscar (ej. 14999 si cargo los 5,000): ";
+                cout << "\n    Codigo a buscar (ej. " << maxCod << " para el ultimo): ";
                 if (!(cin >> codBuscado)) {
                     limpiarEntrada();
                     pausar();
@@ -700,6 +732,28 @@ void mostrarPilaHistorial(const string& operadorActivo) {
     pausar();
 }
 
+string leerTextoNoVacio(const string& etiqueta) {
+    string texto;
+    while (true) {
+        cout << "    " << etiqueta;
+        getline(cin, texto);
+
+        bool tieneCaracterValido = false;
+        for (char c : texto) {
+            if (!isspace((unsigned char)c)) {
+                tieneCaracterValido = true;
+                break;
+            }
+        }
+
+        if (tieneCaracterValido) {
+            return texto;
+        }
+        reproducirSonido(2);
+        cout << "    " << ROJO << "Este campo no puede quedar vacio. Intente de nuevo." << RESET << "\n";
+    }
+}
+
 void registrarArticulo(vector<Articulo>& bodega, NodoBST*& raizBST, const string& operadorActivo) {
     mostrarCabeceraVentana("Registrar Producto", operadorActivo);
 
@@ -719,11 +773,8 @@ void registrarArticulo(vector<Articulo>& bodega, NodoBST*& raizBST, const string
         return;
     }
 
-    cout << "    Nombre del producto: ";
-    getline(cin, nuevo.nom);
-
-    cout << "    Categoria          : ";
-    getline(cin, nuevo.cat);
+    nuevo.nom = leerTextoNoVacio("Nombre del producto: ");
+    nuevo.cat = leerTextoNoVacio("Categoria          : ");
 
     int idxSuc = selectorHorizontal("Sucursal", { "San Pedro Sula", "Tegucigalpa" }, 0);
     nuevo.sucursal = (idxSuc == 1) ? "Tegucigalpa" : "San Pedro Sula";
@@ -733,8 +784,7 @@ void registrarArticulo(vector<Articulo>& bodega, NodoBST*& raizBST, const string
     else if (idxPas == 2) nuevo.pasilloRack = "Pasillo C-1";
     else nuevo.pasilloRack = "Pasillo A-1";
 
-    cout << "    Proveedor          : ";
-    getline(cin, nuevo.proveedor);
+    nuevo.proveedor = leerTextoNoVacio("Proveedor          : ");
 
     cout << "    Cantidad inicial   : ";
     while (!(cin >> nuevo.cant) || nuevo.cant < 0) {
@@ -866,11 +916,11 @@ void mostrarDashboardEjecutivo(const vector<Articulo>& bodega, const string& ope
     cout << "    Nodos BST / Pila     : " << bodega.size() << " / " << pilaHistorialMovimientos.size() << "\n\n";
 
     cout << "    Ocupacion por pasillo:\n";
-    cout << "    - Pasillo A-1 (" << setw(3) << itemsPasilloA << "): ";
+    cout << "    - Pasillo A-1 (" << setw(6) << itemsPasilloA << "): ";
     for (int i = 0; i < (std::min)(itemsPasilloA, 40); i++) cout << VERDE << "#" << RESET;
-    cout << "\n    - Pasillo B-1 (" << setw(3) << itemsPasilloB << "): ";
+    cout << "\n    - Pasillo B-1 (" << setw(6) << itemsPasilloB << "): ";
     for (int i = 0; i < (std::min)(itemsPasilloB, 40); i++) cout << AMARILLO << "#" << RESET;
-    cout << "\n    - Pasillo C-1 (" << setw(3) << itemsPasilloC << "): ";
+    cout << "\n    - Pasillo C-1 (" << setw(6) << itemsPasilloC << "): ";
     for (int i = 0; i < (std::min)(itemsPasilloC, 40); i++) cout << AZUL << "#" << RESET;
     cout << "\n";
 
@@ -981,11 +1031,11 @@ int menuInteractivo(const vector<Articulo>& bodega, const string& operadorActivo
 
     string ayudas[totalOpciones] = {
         "Muestra items y unidades por pasillo (A-1, B-1, C-1).",
-        "Agrega un nuevo producto y lo inserta en el BST.",
+        "Agrega un nuevo producto (valida campos obligatorios).",
         "Ordena por codigo, nombre, categoria o stock y pagina.",
         "Suma existencias a un codigo y guarda en archivo.",
         "Resta existencias validando que alcance el stock.",
-        "Mide tiempos de busqueda y muestra recorrido In-Orden.",
+        "Carga hasta 100,000 productos y mide tiempos vs BST.",
         "Muestra movimientos en orden LIFO (ultimo entra, primero sale).",
         "Resume valor en dinero, unidades y productos criticos.",
         "Crea un archivo TXT con productos de stock <= 5.",
