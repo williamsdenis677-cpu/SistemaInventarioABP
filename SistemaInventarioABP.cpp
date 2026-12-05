@@ -931,9 +931,39 @@ void generarOrdenCompraAutomatica(const vector<Articulo>& bodega, const string& 
     pausar();
 }
 
+void mostrarSeccionApoyo(const string& operadorActivo) {
+    mostrarCabeceraVentana("Apoyo", operadorActivo);
+
+    cout << CIAN << "    +----------------------------------------------------------------------------------+\n";
+    cout << "    | " << NEGRITA << AMARILLO << "APOYO" << RESET << CIAN << "                                                                              |\n";
+    cout << "    | " << VERDE << "NOHEMI ELIZABETH ALVARENGA LAINEZ                                                 " << CIAN << "|\n";
+    cout << "    | " << AZUL << "BRYAN DAVID CERNA MALDONADO                                                       " << CIAN << "|\n";
+    cout << "    | " << AZUL << "BRAYAN ARIEL DUARTE RODRIGUEZ                                                     " << CIAN << "|\n";
+    cout << "    | " << AZUL << "KEVIN FERNANDO AVILA LOPEZ                                                        " << CIAN << "|\n";
+    cout << "    |                                                                                  |\n";
+    cout << "    | " << AMARILLO << "         (o)               O                 O                 O                " << CIAN << "|\n";
+    cout << "    | " << BLANCO << "         /|\\              /|\\               /|\\               /|\\               " << CIAN << "|\n";
+    cout << "    | " << BLANCO << "         / \\              / \\               / \\               / \\               " << CIAN << "|\n";
+    cout << "    |                                                                                  |\n";
+    cout << "    | " << ROJO << NEGRITA << "                          .---.   .---.                                       " << CIAN << "|\n";
+    cout << "    | " << ROJO << NEGRITA << "                         /     \\ /     \\                                      " << CIAN << "|\n";
+    cout << "    | " << ROJO << NEGRITA << "                        |       v       |                                     " << CIAN << "|\n";
+    cout << "    | " << ROJO << NEGRITA << "                         \\             /                                      " << CIAN << "|\n";
+    cout << "    | " << ROJO << NEGRITA << "                          \\           /                                       " << CIAN << "|\n";
+    cout << "    | " << ROJO << NEGRITA << "                           \\         /                                        " << CIAN << "|\n";
+    cout << "    | " << ROJO << NEGRITA << "                            \\       /                                         " << CIAN << "|\n";
+    cout << "    | " << ROJO << NEGRITA << "                             \\     /                                          " << CIAN << "|\n";
+    cout << "    | " << ROJO << NEGRITA << "                              \\   /                                           " << CIAN << "|\n";
+    cout << "    | " << ROJO << NEGRITA << "                               \\ /                                            " << CIAN << "|\n";
+    cout << "    | " << ROJO << NEGRITA << "                                v                                             " << CIAN << "|\n";
+    cout << "    +----------------------------------------------------------------------------------+\n" << RESET;
+
+    pausar();
+}
+
 int menuInteractivo(const vector<Articulo>& bodega, const string& operadorActivo) {
     int seleccion = 0;
-    const int totalOpciones = 11;
+    const int totalOpciones = 12;
     string opciones[totalOpciones] = {
         "[1]  Ver mapa de pasillos",
         "[2]  Registrar producto",
@@ -945,7 +975,8 @@ int menuInteractivo(const vector<Articulo>& bodega, const string& operadorActivo
         "[8]  Resumen de bodega",
         "[9]  Generar orden de compra (stock <= 5)",
         "[10] Ver archivo de auditoria (.log)",
-        "[11] Guardar y salir"
+        "[11] Guardar y salir",
+        "[12] Apoyo"
     };
 
     string ayudas[totalOpciones] = {
@@ -959,7 +990,8 @@ int menuInteractivo(const vector<Articulo>& bodega, const string& operadorActivo
         "Resume valor en dinero, unidades y productos criticos.",
         "Crea un archivo TXT con productos de stock <= 5.",
         "Abre el registro guardado en sistema_auditoria.log.",
-        "Guarda los datos cifrados con XOR y libera el BST."
+        "Guarda los datos cifrados con XOR y libera el BST.",
+        "Muestra los companeros de apoyo, stickman y corazon."
     };
 
     int unidadesTotales = 0, criticos = 0;
@@ -1056,6 +1088,9 @@ int main() {
             registrarLog("CIERRE_SISTEMA", operadorActivo);
             cout << "\n    " << VERDE << "Datos guardados y memoria del arbol BST liberada." << RESET << "\n\n";
             return 0;
+        case 12:
+            mostrarSeccionApoyo(operadorActivo);
+            break;
         }
     } while (opc != 11);
 
